@@ -23,17 +23,23 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Build debug APK
+      - name: Unzip and build APK
         run: |
-          FILE=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+          ROOT=.
+          ZIP=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n 1)
+          if [ -n "$ZIP" ]; then
+            echo "Zip found: $ZIP"
+            mkdir -p /tmp/proj
+            unzip -q "$ZIP" -d /tmp/proj
+            ROOT=/tmp/proj
+          fi
+          FILE=$(find "$ROOT" -name settings.gradle.kts -not -path '*/.git/*' | head -n 1)
           if [ -z "$FILE" ]; then
-            echo "settings.gradle.kts পাওয়া যায়নি, ফাইল আপলোড হয়নি"
-            find . -not -path './.git/*' | head -50
+            echo "settings.gradle.kts পাওয়া যায়নি"
+            find "$ROOT" -not -path '*/.git/*' | head -50
             exit 1
           fi
-          DIR=$(dirname "$FILE")
-          echo "Project dir: $DIR"
-          cd "$DIR"
+          cd "$(dirname "$FILE")"
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/PTLOCK.apk"
 
